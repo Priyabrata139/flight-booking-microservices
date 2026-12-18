@@ -1,0 +1,8 @@
+node_modules/
+.env
+combined.log
+logs/
+src/config/config.json
+**/src/config/config.json
+erl_crash.dump
+.DS_Store

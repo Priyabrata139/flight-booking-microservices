@@ -1,0 +1,5 @@
+{
+  "development": { "username": "root", "password": null, "database": "flights_db", "host": "127.0.0.1", "dialect": "mysql", "seederStorage": "sequelize" },
+  "test": { "username": "root", "password": null, "database": "flights_db_test", "host": "127.0.0.1", "dialect": "mysql", "seederStorage": "sequelize" },
+  "production": { "username": "root", "password": null, "database": "flights_db_prod", "host": "127.0.0.1", "dialect": "mysql", "seederStorage": "sequelize" }
+}
