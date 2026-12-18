@@ -1,0 +1,1112 @@
+{
+  "info": {
+    "name": "Flight Booking Microservices",
+    "description": "Run 'Collection Runner' top to bottom, or click requests one by one in order.\nEverything goes through the API Gateway (:3000) except the last 'Security' request.\nTokens, userId, bookingId and the idempotency key are saved automatically by test scripts.\nTokens expire after 1h: just re-run the Sign in requests.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "gateway",
+      "value": "http://localhost:3000"
+    },
+    {
+      "key": "flightsDirect",
+      "value": "http://localhost:3001"
+    },
+    {
+      "key": "adminEmail",
+      "value": "admin.postman@demo.com"
+    },
+    {
+      "key": "adminPassword",
+      "value": "admin12345"
+    },
+    {
+      "key": "customerPassword",
+      "value": "demo12345"
+    },
+    {
+      "key": "flightId",
+      "value": "1"
+    },
+    {
+      "key": "seats",
+      "value": "2"
+    },
+    {
+      "key": "customerEmail",
+      "value": ""
+    },
+    {
+      "key": "customerToken",
+      "value": ""
+    },
+    {
+      "key": "adminToken",
+      "value": ""
+    },
+    {
+      "key": "userId",
+      "value": ""
+    },
+    {
+      "key": "bookingId",
+      "value": ""
+    },
+    {
+      "key": "totalCost",
+      "value": ""
+    },
+    {
+      "key": "idempotencyKey",
+      "value": ""
+    },
+    {
+      "key": "airplaneId",
+      "value": ""
+    },
+    {
+      "key": "cityId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Auth (Gateway)",
+      "item": [
+        {
+          "name": "Sign up customer",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('customerEmail', `customer${Date.now()}@demo.com`);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('userId', pm.response.json().data.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{customerEmail}}\",\n  \"password\": \"{{customerPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{gateway}}/api/v1/user/signup",
+              "host": [
+                "{{gateway}}/api/v1/user/signup"
+              ]
+            },
+            "description": "Creates a fresh customer each run (unique email). New users get the 'customer' role. Password is stored bcrypt-hashed."
+          }
+        },
+        {
+          "name": "Sign in customer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('customerToken', pm.response.json().data.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{customerEmail}}\",\n  \"password\": \"{{customerPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{gateway}}/api/v1/user/signin",
+              "host": [
+                "{{gateway}}/api/v1/user/signin"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Sign in admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('adminToken', pm.response.json().data.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{gateway}}/api/v1/user/signin",
+              "host": [
+                "{{gateway}}/api/v1/user/signin"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Sign in with wrong password (expect 400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"wrongpass\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{gateway}}/api/v1/user/signin",
+              "host": [
+                "{{gateway}}/api/v1/user/signin"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Flights search (public, no token)",
+      "item": [
+        {
+          "name": "Search all flights",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{gateway}}/flightsService/api/v1/flights",
+              "host": [
+                "{{gateway}}/flightsService/api/v1/flights"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Search CCU→DEL, 2 travellers, price 5000-6000, sort by price",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{gateway}}/flightsService/api/v1/flights?trips=CCU-DEL&travellers=2&price=5000-6000&sort=price_ASC",
+              "host": [
+                "{{gateway}}/flightsService/api/v1/flights?trips=CCU-DEL&travellers=2&price=5000-6000&sort=price_ASC"
+              ]
+            },
+            "description": "Filters: trips=FROM-TO, price=min-max, travellers=n, tripDate=YYYY-MM-DDT00:00:00.000Z, sort=field_ASC|DESC (comma separated)."
+          }
+        },
+        {
+          "name": "Get flight by id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", () => pm.response.to.have.status(200));",
+                  "console.log('seats left:', pm.response.json().data.totalSeats);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{gateway}}/flightsService/api/v1/flights/{{flightId}}",
+              "host": [
+                "{{gateway}}/flightsService/api/v1/flights/{{flightId}}"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Booking + Payment (customer)",
+      "item": [
+        {
+          "name": "Create booking WITHOUT token (expect 400, blocked by gateway)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"flightId\": \"{{flightId}}\",\n  \"userId\": \"{{userId}}\",\n  \"noofSeats\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{gateway}}/bookingsService/api/v1/bookings",
+              "host": [
+                "{{gateway}}/bookingsService/api/v1/bookings"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create booking",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 201\", () => pm.response.to.have.status(201));",
+                  "const b = pm.response.json().data;",
+                  "pm.collectionVariables.set('bookingId', b.id);",
+                  "pm.collectionVariables.set('totalCost', b.totalCost);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-access-token",
+                "value": "{{customerToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"flightId\": \"{{flightId}}\",\n  \"userId\": \"{{userId}}\",\n  \"noofSeats\": \"{{seats}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{gateway}}/bookingsService/api/v1/bookings",
+              "host": [
+                "{{gateway}}/bookingsService/api/v1/bookings"
+              ]
+            },
+            "description": "Booking service fetches the flight, creates the booking (status 'initiated'), then calls flights-service PATCH /seats with a short-lived service JWT. Seats are decremented under a row lock."
+          }
+        },
+        {
+          "name": "Get flight again (seats went down)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", () => pm.response.to.have.status(200));",
+                  "console.log('seats left:', pm.response.json().data.totalSeats);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{gateway}}/flightsService/api/v1/flights/{{flightId}}",
+              "host": [
+                "{{gateway}}/flightsService/api/v1/flights/{{flightId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Make payment (new idempotency key)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('idempotencyKey', `pay-${pm.collectionVariables.get('bookingId')}-${Date.now()}`);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 201\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-access-token",
+                "value": "{{customerToken}}"
+              },
+              {
+                "key": "x_idempotent_key",
+                "value": "{{idempotencyKey}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bookingId\": \"{{bookingId}}\",\n  \"userId\": \"{{userId}}\",\n  \"totalAmount\": \"{{totalCost}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{gateway}}/bookingsService/api/v1/bookings/payment",
+              "host": [
+                "{{gateway}}/bookingsService/api/v1/bookings/payment"
+              ]
+            },
+            "description": "Marks booking 'booked'. Payment gateway is simulated."
+          }
+        },
+        {
+          "name": "Retry SAME payment (expect 400, idempotency)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-access-token",
+                "value": "{{customerToken}}"
+              },
+              {
+                "key": "x_idempotent_key",
+                "value": "{{idempotencyKey}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bookingId\": \"{{bookingId}}\",\n  \"userId\": \"{{userId}}\",\n  \"totalAmount\": \"{{totalCost}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{gateway}}/bookingsService/api/v1/bookings/payment",
+              "host": [
+                "{{gateway}}/bookingsService/api/v1/bookings/payment"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Pay with wrong amount (expect 400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-access-token",
+                "value": "{{customerToken}}"
+              },
+              {
+                "key": "x_idempotent_key",
+                "value": "wrong-amount-{{$timestamp}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bookingId\": \"{{bookingId}}\",\n  \"userId\": \"{{userId}}\",\n  \"totalAmount\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{gateway}}/bookingsService/api/v1/bookings/payment",
+              "host": [
+                "{{gateway}}/bookingsService/api/v1/bookings/payment"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Book more seats than available (expect 400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-access-token",
+                "value": "{{customerToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"flightId\": \"{{flightId}}\",\n  \"userId\": \"{{userId}}\",\n  \"noofSeats\": 100000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{gateway}}/bookingsService/api/v1/bookings",
+              "host": [
+                "{{gateway}}/bookingsService/api/v1/bookings"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Customer lists ALL bookings (expect 401, admin only)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-access-token",
+                "value": "{{customerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/bookingsService/api/v1/bookings",
+              "host": [
+                "{{gateway}}/bookingsService/api/v1/bookings"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Admin",
+      "item": [
+        {
+          "name": "Admin lists all bookings",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-access-token",
+                "value": "{{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/bookingsService/api/v1/bookings",
+              "host": [
+                "{{gateway}}/bookingsService/api/v1/bookings"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Admin gets booking by id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-access-token",
+                "value": "{{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/bookingsService/api/v1/bookings/{{bookingId}}",
+              "host": [
+                "{{gateway}}/bookingsService/api/v1/bookings/{{bookingId}}"
+              ]
+            },
+            "description": "Known bug: for customers, this route compares bookingId with userId instead of booking.userId, so a customer usually can't view their own booking. Admin works."
+          }
+        },
+        {
+          "name": "Create airplane",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('airplaneId', pm.response.json().data.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-access-token",
+                "value": "{{adminToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"modelNumber\": \"airbus320x{{$randomInt}}\",\n  \"capacity\": 180\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{gateway}}/flightsService/api/v1/airplanes",
+              "host": [
+                "{{gateway}}/flightsService/api/v1/airplanes"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create city",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('cityId', pm.response.json().data.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-access-token",
+                "value": "{{adminToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Mumbai{{$randomInt}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{gateway}}/flightsService/api/v1/cities",
+              "host": [
+                "{{gateway}}/flightsService/api/v1/cities"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create airport",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const L='ABCDEFGHIJKLMNOPQRSTUVWXYZ'; pm.collectionVariables.set('airportCode', 'Z'+L[Math.floor(Math.random()*26)]+L[Math.floor(Math.random()*26)]);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 201\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-access-token",
+                "value": "{{adminToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Test Intl Airport {{airportCode}}\",\n  \"code\": \"{{airportCode}}\",\n  \"address\": \"Terminal road {{airportCode}}\",\n  \"cityId\": \"{{cityId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{gateway}}/flightsService/api/v1/airports",
+              "host": [
+                "{{gateway}}/flightsService/api/v1/airports"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create flight CCU→DEL",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 201\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-access-token",
+                "value": "{{adminToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"flightNumber\": \"PM{{$randomInt}}\",\n  \"airplaneId\": \"{{airplaneId}}\",\n  \"departureAirportId\": \"CCU\",\n  \"arrivalAirportId\": \"DEL\",\n  \"departureTime\": \"2027-03-01T10:00:00.000Z\",\n  \"arrivalTime\": \"2027-03-01T12:30:00.000Z\",\n  \"price\": 4800,\n  \"boardingGate\": \"G2\",\n  \"totalSeats\": 180\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{gateway}}/flightsService/api/v1/flights",
+              "host": [
+                "{{gateway}}/flightsService/api/v1/flights"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create flight with arrival before departure (expect 400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-access-token",
+                "value": "{{adminToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"flightNumber\": \"BAD{{$randomInt}}\",\n  \"airplaneId\": \"{{airplaneId}}\",\n  \"departureAirportId\": \"CCU\",\n  \"arrivalAirportId\": \"DEL\",\n  \"departureTime\": \"2027-03-01T12:00:00.000Z\",\n  \"arrivalTime\": \"2027-03-01T10:00:00.000Z\",\n  \"price\": 4800,\n  \"totalSeats\": 180\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{gateway}}/flightsService/api/v1/flights",
+              "host": [
+                "{{gateway}}/flightsService/api/v1/flights"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Customer tries to create a city (expect 401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-access-token",
+                "value": "{{customerToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Hacker City\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{gateway}}/flightsService/api/v1/cities",
+              "host": [
+                "{{gateway}}/flightsService/api/v1/cities"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Admin gives the customer the flight_company role",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 202\", () => pm.response.to.have.status(202));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-access-token",
+                "value": "{{adminToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": \"{{userId}}\",\n  \"role\": \"flight_company\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{gateway}}/api/v1/user/addroles",
+              "host": [
+                "{{gateway}}/api/v1/user/addroles"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Security: service-to-service",
+      "item": [
+        {
+          "name": "Change seats directly on flights-service, no service JWT (expect 400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"seats\": 50\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{flightsDirect}}/api/v1/flights/{{flightId}}/seats",
+              "host": [
+                "{{flightsDirect}}/api/v1/flights/{{flightId}}/seats"
+              ]
+            },
+            "description": "Only the booking service (holding the shared secret) can change seat counts."
+          }
+        },
+        {
+          "name": "Same with a forged JWT (expect 401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "jwt_token",
+                "value": "eyJhbGciOiJIUzI1NiJ9.eyJmYWtlIjp0cnVlfQ.forged"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"seats\": 50\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{flightsDirect}}/api/v1/flights/{{flightId}}/seats",
+              "host": [
+                "{{flightsDirect}}/api/v1/flights/{{flightId}}/seats"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
