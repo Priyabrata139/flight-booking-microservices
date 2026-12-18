@@ -40,28 +40,34 @@ class FlightRepository extends CrudRepository {
   }
 
   async updateRemainingSeats(flightId, seats, dec = true) {
-    const t =await db.sequelize.transaction();
+    const t = await db.sequelize.transaction();
     try {
-      await db.sequelize.query(addRowLockOnFlights(flightId));
-      const flight = await flights.findByPk(flightId);
+      // Pessimistic lock: SELECT ... FOR UPDATE inside the same transaction, so a
+      // concurrent booking for this flight waits here until we commit/rollback.
+      await db.sequelize.query(addRowLockOnFlights(), {
+        replacements: { flightId },
+        transaction: t,
+      });
+      const flight = await flights.findByPk(flightId, { transaction: t });
       if (!flight) {
         throw new AppError("Can't find the flight", StatusCodes.NOT_FOUND);
       }
-   
+
       let flag = dec == "true" || dec == true ? true : false;
       if (flag) {
-        
-        await flight.decrement("totalSeats", { by: seats }, {transaction: t});
+        // re-check availability while holding the lock (prevents overselling)
+        if (flight.totalSeats < seats) {
+          throw new AppError("Not enough seats available", StatusCodes.BAD_REQUEST);
+        }
+        await flight.decrement("totalSeats", { by: seats, transaction: t });
       } else {
-    
-        await flight.increment("totalSeats", { by: seats }, {transaction: t});
+        await flight.increment("totalSeats", { by: seats, transaction: t });
       }
       await t.commit();
 
       return flight;
     } catch (error) {
-      
-     await t.rollback();
+      await t.rollback();
       throw error;
     }
   }

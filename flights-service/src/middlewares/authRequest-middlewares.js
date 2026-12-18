@@ -15,7 +15,7 @@ async function isAdminOrFlightCompany(req, res, next) {
     );
     return res.status(StatusCodes.BAD_REQUEST).json(ErrorResponse);
   }
-  userRoles = userRoles.split(",");
+  userRoles = userRoles.split(",").map((r) => r.trim());
 
   for (role of userRoles) {
     if (role === "admin" || role === "flight_company") {
@@ -45,7 +45,7 @@ async function isAdmin(req, res, next) {
     );
     return res.status(StatusCodes.BAD_REQUEST).json(ErrorResponse);
   }
-  userRoles = userRoles.split(",");
+  userRoles = userRoles.split(",").map((r) => r.trim());
 
   for (role of userRoles) {
     if (role === "admin") {

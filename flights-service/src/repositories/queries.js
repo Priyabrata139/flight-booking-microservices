@@ -1,5 +1,6 @@
-function addRowLockOnFlights(flightId) {
-    return `SELECT * from Flights WHERE Flights.id = ${flightId} FOR UPDATE;`
+function addRowLockOnFlights() {
+    // parameterized (:flightId) to avoid SQL injection from the URL param
+    return `SELECT * from flights WHERE flights.id = :flightId FOR UPDATE;`
 }
 
 module.exports = {

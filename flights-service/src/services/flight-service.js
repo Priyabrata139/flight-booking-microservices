@@ -165,6 +165,9 @@ async function updateSeats(data) {
         error.statusCode
       );
     }
+    if (error instanceof AppError) {
+      throw error;
+    }
     throw new AppError(
       "Cannot update data of the flight",
       StatusCodes.INTERNAL_SERVER_ERROR
