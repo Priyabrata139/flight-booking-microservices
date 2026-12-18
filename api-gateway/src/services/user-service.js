@@ -47,7 +47,8 @@ async function signin(data) {
          console.log(data.password);
          
         if (user.authenticate(data.password)) {
-            var token = jwt.sign( data, ServerConfig.JWT_SECRET, { expiresIn: ServerConfig.JWT_EXPIRY });
+            // only non-sensitive claims in the token (never the password)
+            var token = jwt.sign( {id: user.id, email: user.email}, ServerConfig.JWT_SECRET, { expiresIn: ServerConfig.JWT_EXPIRY });
             return {token: token};
         }
         else{ 
