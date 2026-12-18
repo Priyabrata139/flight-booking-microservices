@@ -7,7 +7,7 @@ const AppError = require("../utils/errors/app-error");
 async function isAdminOrFlightCompany(req, res, next) {
   var userRoles = req.headers["user-roles"];
 
-  userRoles = userRoles.split(",");
+  userRoles = userRoles.split(",").map((r) => r.trim());
 
   for (role of userRoles) {
     if (role === "admin" || role === "flight_company") {
@@ -29,10 +29,10 @@ async function isAdminOrFlightCompany(req, res, next) {
 async function isAdmin(req, res, next) {
     var userRoles = req.headers["user-roles"];
   
-    userRoles = userRoles.split(",");
+    userRoles = userRoles.split(",").map((r) => r.trim());
   
     for (role of userRoles) {
-      if (role === " admin") {
+      if (role === "admin") {
         console.log("executing next()");
         next();
         return;
@@ -51,10 +51,10 @@ async function isAdmin(req, res, next) {
   async function isAdminOrFlightCompanyOrUser(req, res, next) {
     var userRoles = req.headers["user-roles"];
   
-    userRoles = userRoles.split(",");
+    userRoles = userRoles.split(",").map((r) => r.trim());
   
     for (role of userRoles) {
-      if (role === " admin" || role === "flight_company") {
+      if (role === "admin" || role === "flight_company") {
         console.log("executing next()");
         next();
         return;

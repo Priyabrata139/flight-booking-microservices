@@ -86,9 +86,8 @@ async function createBooking(data) {
 
     await t.commit();
 
-    return flight.data.data;
-
-    // return booking;
+    // return the booking (client needs bookingId + totalCost to pay)
+    return booking;
   } catch (error) {
     // console.log(error.response.data.error);
     // console.log(error.response.data.error);
@@ -104,8 +103,15 @@ async function createBooking(data) {
 
     if (error instanceof AppError) {
       throw error;
-    } else
+    }
+    // surface the flights-service reason (e.g. "Not enough seats available")
+    if (error.response && error.response.data && error.response.data.error) {
       throw new AppError(
+        error.response.data.error.explanation,
+        error.response.data.error.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+      );
+    }
+    throw new AppError(
         ["Something went wrong while createing booking"],
         StatusCodes.INTERNAL_SERVER_ERROR
       );
