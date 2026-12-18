@@ -1,111 +1,33 @@
 'use strict';
 
-/** @type {import('sequelize-cli').Migration} */
+const MODEL_NUMBER = 'airbus340';
+const COLS = ['A', 'B', 'C', 'D', 'E', 'F'];
+
 module.exports = {
   async up (queryInterface, Sequelize) {
-    /**
-     * Add seed commands here.
-     *
-     * Example:
-     * await queryInterface.bulkInsert('People', [{
-     *   name: 'John Doe',
-     *   isBetaMember: false
-     * }], {});
-    */
-    await queryInterface.bulkInsert('Seats', [
-      {
-        airplaneId: 3,
-        row: 1,
-        col: 'A',
-        createdAt: new Date(),
-        updatedAt: new Date()
-      },
-      {
-        airplaneId: 9,
-        row: 1,
-        col: 'B',
-        createdAt: new Date(),
-        updatedAt: new Date()
-      },
-      {
-        airplaneId: 10,
-        row: 1,
-        col: 'C',
-        createdAt: new Date(),
-        updatedAt: new Date()
-      },
-      {
-        airplaneId: 11,
-        row: 1,
-        col: 'D',
-        createdAt: new Date(),
-        updatedAt: new Date()
-      },
-      {
-        airplaneId: 12,
-        row: 1,
-        col: 'E',
-        createdAt: new Date(),
-        updatedAt: new Date()
-      },
-      {
-        airplaneId: 13,
-        row: 1,
-        col: 'F',
-        createdAt: new Date(),
-        updatedAt: new Date()
-      },
-      {
-        airplaneId: 14,
-        row: 2,
-        col: 'A',
-        createdAt: new Date(),
-        updatedAt: new Date()
-      },
-      {
-        airplaneId: 15,
-        row: 2,
-        col: 'B',
-        createdAt: new Date(),
-        updatedAt: new Date()
-      },
-      {
-        airplaneId: 16,
-        row: 2,
-        col: 'C',
-        createdAt: new Date(),
-        updatedAt: new Date()
-      },
-      {
-        airplaneId: 17,
-        row: 2,
-        col: 'D',
-        createdAt: new Date(),
-        updatedAt: new Date()
-      },
-      {
-        airplaneId: 18,
-        row: 2,
-        col: 'E',
-        createdAt: new Date(),
-        updatedAt: new Date()
-      },
-      {
-        airplaneId: 19,
-        row: 2,
-        col: 'F',
-        createdAt: new Date(),
-        updatedAt: new Date()
+    // look up the airplane instead of hardcoding ids, so it works on a fresh db
+    const [airplanes] = await queryInterface.sequelize.query(
+      'SELECT id FROM Airplanes WHERE modelNumber = :modelNumber',
+      { replacements: { modelNumber: MODEL_NUMBER } }
+    );
+    if (!airplanes.length) return;
+    const airplaneId = airplanes[0].id;
+
+    const seats = [];
+    for (let row = 1; row <= 2; row++) {
+      for (const col of COLS) {
+        seats.push({ airplaneId, row, col, createdAt: new Date(), updatedAt: new Date() });
       }
-    ]);
+    }
+    await queryInterface.bulkInsert('Seats', seats);
   },
 
   async down (queryInterface, Sequelize) {
-    /**
-     * Add commands to revert seed here.
-     *
-     * Example:
-     * await queryInterface.bulkDelete('People', null, {});
-     */
+    const [airplanes] = await queryInterface.sequelize.query(
+      'SELECT id FROM Airplanes WHERE modelNumber = :modelNumber',
+      { replacements: { modelNumber: MODEL_NUMBER } }
+    );
+    if (!airplanes.length) return;
+    await queryInterface.bulkDelete('Seats', { airplaneId: airplanes[0].id });
   }
 };
